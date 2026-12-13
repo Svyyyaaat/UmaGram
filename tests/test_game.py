@@ -1,0 +1,59 @@
+import random
+from collections import Counter
+
+from umagram import config as c
+from umagram import game
+
+
+def horses(*moods):
+    return [{"user_id": i, "name": f"h{i}", "mood": m} for i, m in enumerate(moods)]
+
+
+def test_prizes_never_reach_last_place():
+    assert game.prizes_for(2) == (500,)
+    assert game.prizes_for(3) == (500, 300)
+    assert game.prizes_for(4) == (500, 300, 100)
+    assert game.prizes_for(30) == (500, 300, 100)
+
+
+def test_race_places_everyone_once():
+    results = game.run_race(horses(10, 50, 90, 30, 70), random.Random(1))
+    assert sorted(r.user_id for r in results) == [0, 1, 2, 3, 4]
+    assert [r.fans_gain for r in results] == [500, 300, 100, 0, 0]
+    assert results[2].mood_delta == 0  # middle of an odd field
+
+
+def test_mood_helps_but_modestly():
+    rng = random.Random(7)
+    wins = Counter(game.run_race(horses(100, 50, 50, 50, 50), rng)[0].user_id for _ in range(20000))
+    assert 0.23 < wins[0] / 20000 < 0.27  # 25% expected vs 20% at equal mood
+
+
+def test_race_mood_usually_follows_result():
+    rng = random.Random(3)
+    first = [game.race_mood_delta(0, 6, rng) for _ in range(5000)]
+    last = [game.race_mood_delta(5, 6, rng) for _ in range(5000)]
+    assert 0.75 < first.count(c.RACE_MOOD_STEP) / 5000 < 0.85
+    assert 0.75 < last.count(-c.RACE_MOOD_STEP) / 5000 < 0.85
+    assert set(first) == set(last) == {c.RACE_MOOD_STEP, -c.RACE_MOOD_STEP}
+
+
+def test_care_roll_ranges():
+    rng = random.Random(5)
+    rolls = [game.care_roll(rng) for _ in range(5000)]
+    bad = [r for r in rolls if r < 0]
+    assert 0.12 < len(bad) / 5000 < 0.18
+    assert all(-15 <= r <= -5 for r in bad)
+    assert all(10 <= r <= 20 for r in rolls if r > 0)
+
+
+def test_mood_is_clamped():
+    r = game.Result(1, "x", 0, 500, mood_before=95, mood_delta=10)
+    assert r.mood_after == 100
+    assert game.clamp_mood(-3) == 0
+
+
+def test_trim_fans():
+    assert game.trim_fans(5000) == 4500
+    assert game.trim_fans(300) == 200  # minimum loss of 100
+    assert game.trim_fans(40) == 0

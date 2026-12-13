@@ -1,0 +1,207 @@
+"""Chat commands and buttons."""
+
+import random
+from datetime import date, datetime
+
+from aiogram import F, Router
+from aiogram.filters import Command, CommandObject
+from aiogram.types import (
+    CallbackQuery,
+    ForceReply,
+    InlineKeyboardButton,
+    InlineKeyboardMarkup,
+    Message,
+    User,
+)
+
+from . import config as c
+from . import texts as t
+from .db import Database
+from .game import care_roll, clamp_mood
+
+router = Router()
+GROUP = F.chat.type.in_({"group", "supergroup"})
+rng = random.Random()
+
+
+def today() -> date:
+    return datetime.now(c.TZ).date()
+
+
+def kb(*buttons: tuple[str, str]) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text=text, callback_data=data)] for text, data in buttons]
+    )
+
+
+async def send_card(message: Message, horse: dict, own: bool) -> None:
+    text = t.card(horse, horse["last_care"] == today().isoformat())
+    markup = None
+    if own:
+        uid = horse["user_id"]
+        markup = kb((t.BTN_NAME, f"ename:{uid}"), (t.BTN_PHOTO, f"ephoto:{uid}"))
+    if horse["photo_id"]:
+        await message.answer_photo(horse["photo_id"], caption=text, reply_markup=markup)
+    else:
+        await message.answer(text, reply_markup=markup)
+
+
+async def own_horse(db: Database, chat_id: int, user: User) -> dict | None:
+    horse = await db.horse(chat_id, user.id)
+    if horse and (horse["username"], horse["owner_name"]) != (user.username, user.full_name):
+        await db.touch_owner(chat_id, user.id, user.username, user.full_name)
+        horse.update(username=user.username, owner_name=user.full_name)
+    return horse
+
+
+async def ask(message: Message, db: Database, user: User, action: str, text: str) -> None:
+    """Send a prompt the owner has to reply to."""
+    sent = await message.answer(text, reply_markup=ForceReply(selective=True))
+    await db.add_prompt(message.chat.id, sent.message_id, user.id, action)
+
+
+# --- private chat ---
+
+
+@router.message(F.chat.type == "private")
+async def private(message: Message) -> None:
+    await message.answer(t.PRIVATE)
+
+
+# --- commands ---
+
+
+@router.message(GROUP, Command("start", "help"))
+async def cmd_help(message: Message) -> None:
+    await message.answer(t.HELP)
+
+
+@router.message(GROUP, Command("horse"))
+async def cmd_horse(message: Message, command: CommandObject, db: Database) -> None:
+    user, chat_id = message.from_user, message.chat.id
+    target = None
+    # In forum topics every message "replies" to the topic's service message.
+    reply = message.reply_to_message
+    replied = reply.from_user if reply and not reply.forum_topic_created else None
+    if command.args and command.args.split()[0].startswith("@"):
+        target = await db.horse_by_username(chat_id, command.args.split()[0][1:])
+    elif replied and not replied.is_bot and replied.id != user.id:
+        target = await db.horse(chat_id, replied.id)
+    else:
+        horse = await own_horse(db, chat_id, user)
+        if horse:
+            await send_card(message, horse, own=True)
+        else:
+            await message.answer(t.NO_HORSE, reply_markup=kb((t.BTN_CREATE, f"new:{user.id}")))
+        return
+    if target:
+        await send_card(message, target, own=target["user_id"] == user.id)
+    else:
+        await message.answer(t.NO_HORSE_OTHER)
+
+
+@router.message(GROUP, Command("care"))
+async def cmd_care(message: Message, db: Database) -> None:
+    user = message.from_user
+    horse = await own_horse(db, message.chat.id, user)
+    if not horse:
+        await message.answer(t.NO_HORSE, reply_markup=kb((t.BTN_CREATE, f"new:{user.id}")))
+    elif horse["last_care"] == today().isoformat():
+        await message.answer(t.CARE_DONE)
+    else:
+        buttons = [(a[0], f"care:{user.id}:{i}") for i, a in enumerate(t.ACTIVITIES)]
+        await message.answer(t.CARE_MENU.format(name=t.escape(horse["name"])), reply_markup=kb(*buttons))
+
+
+@router.message(GROUP, Command("top"))
+async def cmd_top(message: Message, db: Database) -> None:
+    horses = await db.horses(message.chat.id)
+    await message.answer(t.top(horses) if horses else t.TOP_EMPTY)
+
+
+# --- buttons ---
+
+
+@router.callback_query(F.data.regexp(r"^(new|ename|ephoto|care):(\d+)(?::(\d+))?$").as_("m"))
+async def on_button(call: CallbackQuery, m, db: Database) -> None:
+    action, owner_id, arg = m.group(1), int(m.group(2)), m.group(3)
+    user, message = call.from_user, call.message
+    if not isinstance(message, Message):  # the message is too old for Telegram to hand over
+        await call.answer()
+        return
+    if user.id != owner_id:
+        await call.answer(t.NOT_YOUR_BUTTON if action == "new" else t.NOT_YOURS, show_alert=True)
+        return
+    chat_id = message.chat.id
+    horse = await own_horse(db, chat_id, user)
+    owner = t.mention(user.id, user.full_name)
+
+    if action == "new":
+        if horse:
+            await call.answer(t.ALREADY_HAVE, show_alert=True)
+            return
+        await ask(message, db, user, "name", t.ASK_NAME.format(owner=owner))
+    elif not horse:
+        await call.answer(t.NO_HORSE, show_alert=True)
+        return
+    elif action == "ename":
+        await ask(message, db, user, "name", t.ASK_NAME.format(owner=owner))
+    elif action == "ephoto":
+        await ask(message, db, user, "photo", t.ASK_PHOTO.format(owner=owner))
+    elif action == "care":
+        activity = int(arg or 0) % len(t.ACTIVITIES)
+        delta = care_roll(rng)
+        mood = clamp_mood(horse["mood"] + delta)
+        if not await db.apply_care(chat_id, user.id, mood, today()):
+            await call.answer(t.CARE_DONE, show_alert=True)
+            await message.edit_text(t.CARE_DONE)
+            return
+        await message.edit_text(t.care_result(horse["name"], activity, delta, mood, rng))
+    await call.answer()
+
+
+# --- replies to the bot's prompts ---
+
+
+@router.message(GROUP, F.reply_to_message)
+async def on_reply(message: Message, db: Database) -> None:
+    chat_id, user = message.chat.id, message.from_user
+    prompt_id = message.reply_to_message.message_id
+    prompt = await db.prompt(chat_id, prompt_id)
+    if not prompt or not user or prompt["user_id"] != user.id:
+        return
+    owner = t.mention(user.id, user.full_name)
+
+    if prompt["action"] == "name":
+        name = " ".join((message.text or "").split())
+        if not name or len(name) > c.NAME_MAX_LEN or name.startswith("/"):
+            await db.drop_prompt(chat_id, prompt_id)
+            await ask(message, db, user, "name", t.BAD_NAME.format(max=c.NAME_MAX_LEN))
+            return
+        await db.drop_prompt(chat_id, prompt_id)
+        if await db.horse(chat_id, user.id):
+            await db.set_name(chat_id, user.id, name)
+            await message.answer(t.NAME_CHANGED.format(name=t.escape(name)))
+        else:
+            await db.create_horse(chat_id, user.id, user.username, user.full_name, name, today())
+            await ask(message, db, user, "photo",
+                      t.ASK_PHOTO_NEW.format(name=t.escape(name), owner=owner))
+    elif prompt["action"] == "photo":
+        if not message.photo:
+            await db.drop_prompt(chat_id, prompt_id)
+            await ask(message, db, user, "photo", t.NEED_PHOTO)
+            return
+        await db.drop_prompt(chat_id, prompt_id)
+        await db.set_photo(chat_id, user.id, message.photo[-1].file_id)
+        horse = await db.horse(chat_id, user.id)
+        if horse:
+            await message.answer(t.PHOTO_CHANGED)
+            await send_card(message, horse, own=True)
+
+
+# --- service ---
+
+
+@router.message(F.migrate_to_chat_id)
+async def on_migrate(message: Message, db: Database) -> None:
+    await db.migrate_chat(message.chat.id, message.migrate_to_chat_id)

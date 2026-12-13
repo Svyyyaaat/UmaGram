@@ -1,0 +1,82 @@
+"""Pure game rules: no Telegram, no database."""
+
+import random
+from dataclasses import dataclass
+
+from . import config as c
+
+
+def clamp_mood(mood: int) -> int:
+    return max(c.MOOD_MIN, min(c.MOOD_MAX, mood))
+
+
+def win_weight(mood: int) -> float:
+    """Mood 100 is twice as likely to win as mood 0."""
+    return 1 + clamp_mood(mood) / 100
+
+
+def care_roll(rng: random.Random) -> int:
+    """Mood change from the daily activity: usually up, sometimes down."""
+    if rng.random() < c.CARE_BAD_CHANCE:
+        return -rng.randint(*c.CARE_BAD)
+    return rng.randint(*c.CARE_GOOD)
+
+
+def prizes_for(n: int) -> tuple[int, ...]:
+    """Fans by place. The last place never gets a prize."""
+    return c.PRIZES[: max(1, min(len(c.PRIZES), n - 1))]
+
+
+def race_mood_delta(place: int, n: int, rng: random.Random) -> int:
+    """Top half usually cheers up, bottom half usually gets sad; sometimes reversed."""
+    half = n // 2
+    if place < half:
+        usual = c.RACE_MOOD_STEP
+    elif place >= n - half:
+        usual = -c.RACE_MOOD_STEP
+    else:
+        return 0
+    return -usual if rng.random() < c.RACE_MOOD_FLIP_CHANCE else usual
+
+
+@dataclass
+class Result:
+    user_id: int
+    name: str
+    place: int  # 0-based
+    fans_gain: int
+    mood_before: int
+    mood_delta: int  # as rolled; the stored mood is clamped
+
+    @property
+    def mood_after(self) -> int:
+        return clamp_mood(self.mood_before + self.mood_delta)
+
+
+def run_race(horses: list[dict], rng: random.Random) -> list[Result]:
+    """horses: dicts with user_id, name, mood. Returns results in finishing order."""
+    pool = list(horses)
+    order = []
+    while pool:
+        pick = rng.choices(pool, weights=[win_weight(h["mood"]) for h in pool])[0]
+        pool.remove(pick)
+        order.append(pick)
+    n = len(order)
+    prizes = prizes_for(n)
+    return [
+        Result(
+            user_id=h["user_id"],
+            name=h["name"],
+            place=i,
+            fans_gain=prizes[i] if i < len(prizes) else 0,
+            mood_before=h["mood"],
+            mood_delta=race_mood_delta(i, n, rng),
+        )
+        for i, h in enumerate(order)
+    ]
+
+
+def trim_fans(fans: int) -> int:
+    """Fans left after the weekly trim of a neglected horse."""
+    loss = max(c.TRIM_FANS_MIN, round(fans * c.TRIM_FANS_RATIO))
+    return max(0, fans - loss)

@@ -1,0 +1,37 @@
+# UmaGram
+
+A Telegram bot for group chats: everyone raises their own horse girl and the bot races them once a day. The bot speaks Russian.
+
+## How the game works
+
+- `/horse` shows your horse girl, or offers to create one (name, then picture, by replying to the bot in the chat). The owner gets buttons to change the name and picture.
+- `/horse @username`, or `/horse` in reply to someone, shows their horse girl.
+- `/care` once a day: pick an activity. Mood usually rises by 10–20; 15% of the time it drops by 5–15.
+- Every day at 16:00 GMT+3 all horse girls in the chat race. The top three get 500, 300 and 100 fans. Mood 100 is twice as likely to win as mood 0.
+- After a race the top half usually gains 10 mood and the bottom half usually loses 10; 20% of the time it is the other way round. Every horse girl also loses 5 mood a day.
+- Every Monday at 12:00 GMT+3, horse girls not cared for in 7 days lose 10% of their fans (at least 100) and 20 mood.
+- `/top` shows the chat's fan ranking and mood ranking.
+
+Horse girls are separate in every chat. All numbers are in `umagram/config.py`.
+
+## Running
+
+1. Create a bot with [@BotFather](https://t.me/BotFather) and copy its token.
+2. Install and start:
+
+   ```sh
+   pip install -r requirements.txt
+   cp .env.example .env   # put the token in it
+   python -m umagram
+   ```
+
+3. Add the bot to a group. It works with the default privacy mode: it only needs commands and replies to its own messages.
+
+Data is stored in `umagram.db` (SQLite) next to where you start the bot; set `DB_PATH` to move it.
+
+## Tests
+
+```sh
+pip install pytest pytest-asyncio
+python -m pytest
+```
