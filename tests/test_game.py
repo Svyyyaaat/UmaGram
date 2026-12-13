@@ -48,8 +48,8 @@ def test_care_roll_ranges():
         assert all(-bad[1] <= r <= -bad[0] for r in losses)
         assert all(good[0] <= r <= good[1] for r in rolls if r > 0)
         averages[activity] = sum(rolls) / 5000
-    # Every activity is worth doing, and none is far better than the others.
-    assert all(8 < avg < 14 for avg in averages.values()), averages
+    # Every activity averages about +9: they differ in swing, not in value.
+    assert all(8.5 < avg < 9.5 for avg in averages.values()), averages
     # Risk grows from rest to training.
     chances = [c.CARE[k][2] for k in ("rest", "walk", "snack", "training")]
     assert chances == sorted(chances)

@@ -6,7 +6,7 @@ A Telegram bot for group chats: everyone raises their own horse girl and the bot
 
 - `/horse` shows your horse girl, or offers to create one (name, then picture, by replying to the bot in the chat). The owner gets buttons to change the name and picture.
 - `/horse @username`, or `/horse` in reply to someone, shows their horse girl.
-- `/care` once a day: pick one of four activities, from safe to risky. Rest gives +9–11 mood and fails 5% of the time; a walk gives +11–14 (fails 10%); a snack gives +13–18 (fails 15%); training gives +16–22 but fails 25% of the time and then costs 6–12.
+- `/care` once a day: pick one of four activities, from safe to risky. All four average about +9 mood. Rest gives +9–10 and fails 5% of the time; a walk gives +10–12 (fails 10%); a snack gives +12–16 (fails 20%); training gives +16–22 but fails 30% of the time and then costs 10–18.
 - Every day at 16:00 GMT+3 all horse girls in the chat race. The top three get 500, 300 and 100 fans. Mood 100 is five times as likely to win as mood 0.
 - After a race the top half usually gains 10 mood and the bottom half usually loses 10; 20% of the time it is the other way round. Every horse girl also loses 5 mood a day.
 - Every Monday at 12:00 GMT+3, horse girls not cared for in 7 days lose 10% of their fans (at least 100) and 20 mood.
