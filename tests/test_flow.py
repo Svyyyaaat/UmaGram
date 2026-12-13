@@ -33,7 +33,7 @@ class FakeSession(BaseSession):
 
     async def make_request(self, bot, method, timeout=None):
         if isinstance(method, GetMe):
-            return method.__returning__(id=42, is_bot=True, first_name="bot", username="uma_test_bot")
+            return method.__returning__.model_construct(id=42, is_bot=True, first_name="bot", username="uma_test_bot")
         self.calls.append(method)
         if isinstance(method, AnswerCallbackQuery):
             return True
