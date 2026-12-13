@@ -7,7 +7,7 @@ import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.base import BaseSession
-from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage, SendPhoto
+from aiogram.methods import AnswerCallbackQuery, EditMessageText, GetMe, SendMessage, SendPhoto
 from aiogram.types import Update
 
 from umagram import config as c
@@ -32,6 +32,8 @@ class FakeSession(BaseSession):
         yield b""
 
     async def make_request(self, bot, method, timeout=None):
+        if isinstance(method, GetMe):
+            return method.__returning__(id=42, is_bot=True, first_name="bot", username="uma_test_bot")
         self.calls.append(method)
         if isinstance(method, AnswerCallbackQuery):
             return True
@@ -52,8 +54,8 @@ class Sim:
         await self.dp.feed_update(self.bot, Update.model_validate({"update_id": self.uid, **update}))
         return list(self.session.calls)
 
-    async def say(self, user, text=None, reply_to=None, photo=False):
-        msg = {"message_id": self.uid + 1, "date": 0, "chat": CHAT, "from": user}
+    async def say(self, user, text=None, reply_to=None, photo=False, chat=CHAT):
+        msg = {"message_id": self.uid + 1, "date": 0, "chat": chat, "from": user}
         if text:
             msg["text"] = text
             if text.startswith("/"):
@@ -249,3 +251,11 @@ async def test_friendly_match(env):
     for _ in range(10):
         edit, _ = await sim.tap(BOB, "fm:1", message_id=await challenge(ALICE))
         assert "Товарищеский забег" in edit.text
+
+
+async def test_private_chat_offers_add_to_group(env):
+    sim, _ = env
+    (reply,) = await sim.say(ALICE, "/start", chat={"id": 1, "type": "private"})
+    button = reply.reply_markup.inline_keyboard[0][0]
+    assert button.url == "https://t.me/uma_test_bot?startgroup=true"
+    assert "групповой чат" in reply.text

@@ -83,7 +83,9 @@ async def find_target(
 
 @router.message(F.chat.type == "private")
 async def private(message: Message) -> None:
-    await message.answer(t.PRIVATE)
+    me = await message.bot.me()
+    add = InlineKeyboardButton(text=t.BTN_ADD_TO_CHAT, url=f"https://t.me/{me.username}?startgroup=true")
+    await message.answer(t.PRIVATE, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[add]]))
 
 
 # --- commands ---
