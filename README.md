@@ -37,7 +37,7 @@ These steps keep the bot running in the background and start it again after a re
 ```sh
 sudo apt update && sudo apt install -y git python3-venv
 sudo useradd --system --home /opt/umagram --shell /usr/sbin/nologin umagram
-sudo git clone -b main https://github.com/Svyyyaaat/UmaGram.git /opt/umagram
+sudo git clone https://github.com/Svyyyaaat/UmaGram.git /opt/umagram
 cd /opt/umagram
 sudo python3 -m venv .venv
 sudo .venv/bin/pip install -r requirements.txt
