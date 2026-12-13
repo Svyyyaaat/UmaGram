@@ -18,10 +18,10 @@ MOOD_WIN_RATIO = 5  # mood 100 is this many times as likely to win as mood 0
 # Per activity: (mood gain range, mood loss range, chance of the loss).
 # Riskier activities pay a little more on average.
 CARE = {
-    "rest": ((8, 12), (3, 6), 0.05),
-    "walk": ((10, 16), (4, 8), 0.10),
-    "snack": ((14, 22), (8, 14), 0.20),
-    "training": ((22, 32), (12, 20), 0.35),
+    "rest": ((9, 11), (1, 3), 0.05),
+    "walk": ((11, 14), (2, 4), 0.10),
+    "snack": ((13, 18), (4, 10), 0.15),
+    "training": ((16, 22), (6, 12), 0.25),
 }
 
 # Daily race
