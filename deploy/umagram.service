@@ -1,0 +1,14 @@
+[Unit]
+Description=UmaGram Telegram bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=umagram
+WorkingDirectory=/opt/umagram
+ExecStart=/opt/umagram/.venv/bin/python -m umagram
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -30,6 +30,44 @@ Horse girls are separate in every chat. All numbers are in `umagram/config.py`.
 
 Data is stored in `umagram.db` (SQLite) next to where you start the bot; set `DB_PATH` to move it.
 
+## Installing on an Ubuntu server
+
+These steps keep the bot running in the background and start it again after a reboot. They need Ubuntu 22.04 or newer (Python 3.10+).
+
+```sh
+sudo apt update && sudo apt install -y git python3-venv
+sudo useradd --system --home /opt/umagram --shell /usr/sbin/nologin umagram
+sudo git clone https://github.com/Svyyyaaat/UmaGram.git /opt/umagram
+cd /opt/umagram
+sudo python3 -m venv .venv
+sudo .venv/bin/pip install -r requirements.txt
+sudo cp .env.example .env
+sudo nano .env                      # put the BotFather token after BOT_TOKEN=
+sudo chmod 600 .env
+sudo chown -R umagram:umagram /opt/umagram
+sudo cp deploy/umagram.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now umagram
+```
+
+Check that it is running, and watch its log:
+
+```sh
+systemctl status umagram
+journalctl -u umagram -f
+```
+
+To update to a newer version:
+
+```sh
+cd /opt/umagram
+sudo -u umagram git pull
+sudo -u umagram .venv/bin/pip install -r requirements.txt
+sudo systemctl restart umagram
+```
+
+The game's data is the single file `/opt/umagram/umagram.db`; copy it somewhere to back it up.
+
 ## Tests
 
 ```sh
