@@ -121,8 +121,8 @@ async def cmd_care(message: Message, db: Database) -> None:
     elif horse["last_care"] == today().isoformat():
         await message.answer(t.CARE_DONE)
     else:
-        buttons = [(a[0], f"care:{user.id}:{i}") for i, a in enumerate(t.ACTIVITIES)]
-        await message.answer(t.CARE_MENU.format(name=t.escape(horse["name"])), reply_markup=kb(*buttons))
+        buttons = [(a[1], f"care:{user.id}:{i}") for i, a in enumerate(t.ACTIVITIES)]
+        await message.answer(t.care_menu(horse["name"]), reply_markup=kb(*buttons))
 
 
 @router.message(GROUP, Command("top"))
@@ -176,7 +176,7 @@ async def on_button(call: CallbackQuery, m, db: Database) -> None:
         await ask(message, db, user, "photo", t.ASK_PHOTO.format(owner=owner))
     elif action == "care":
         activity = int(arg or 0) % len(t.ACTIVITIES)
-        delta = care_roll(rng)
+        delta = care_roll(t.ACTIVITIES[activity][0], rng)
         mood = clamp_mood(horse["mood"] + delta)
         if not await db.apply_care(chat_id, user.id, mood, today()):
             await call.answer(t.CARE_DONE, show_alert=True)

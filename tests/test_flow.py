@@ -142,7 +142,7 @@ async def test_full_flow(env):
     calls = await sim.tap(ALICE, "care:1:2")
     assert isinstance(calls[0], EditMessageText) and "Настроение" in calls[0].text
     mood = (await db.horse(-100, 1))["mood"]
-    assert mood != 50 and 35 <= mood <= 70
+    assert mood != 50 and 36 <= mood <= 72  # the third button is the snack
     calls = await sim.tap(ALICE, "care:1:0")
     assert calls[0].show_alert
     assert (await db.horse(-100, 1))["mood"] == mood

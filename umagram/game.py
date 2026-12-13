@@ -18,11 +18,12 @@ def win_weight(mood: int) -> float:
     return c.MOOD_WIN_RATIO ** (clamp_mood(mood) / c.MOOD_MAX)
 
 
-def care_roll(rng: random.Random) -> int:
+def care_roll(activity: str, rng: random.Random) -> int:
     """Mood change from the daily activity: usually up, sometimes down."""
-    if rng.random() < c.CARE_BAD_CHANCE:
-        return -rng.randint(*c.CARE_BAD)
-    return rng.randint(*c.CARE_GOOD)
+    good, bad, bad_chance = c.CARE[activity]
+    if rng.random() < bad_chance:
+        return -rng.randint(*bad)
+    return rng.randint(*good)
 
 
 def prizes_for(n: int) -> tuple[int, ...]:

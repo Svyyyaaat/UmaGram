@@ -40,11 +40,24 @@ def test_race_mood_usually_follows_result():
 
 def test_care_roll_ranges():
     rng = random.Random(5)
-    rolls = [game.care_roll(rng) for _ in range(5000)]
-    bad = [r for r in rolls if r < 0]
-    assert 0.12 < len(bad) / 5000 < 0.18
-    assert all(-15 <= r <= -5 for r in bad)
-    assert all(10 <= r <= 20 for r in rolls if r > 0)
+    averages = {}
+    for activity, (good, bad, bad_chance) in c.CARE.items():
+        rolls = [game.care_roll(activity, rng) for _ in range(5000)]
+        losses = [r for r in rolls if r < 0]
+        assert abs(len(losses) / 5000 - bad_chance) < 0.03
+        assert all(-bad[1] <= r <= -bad[0] for r in losses)
+        assert all(good[0] <= r <= good[1] for r in rolls if r > 0)
+        averages[activity] = sum(rolls) / 5000
+    # Every activity is worth doing, and none is far better than the others.
+    assert all(8 < avg < 14 for avg in averages.values()), averages
+    # Risk grows from rest to training.
+    chances = [c.CARE[k][2] for k in ("rest", "walk", "snack", "training")]
+    assert chances == sorted(chances)
+
+
+def test_activity_texts_match_config():
+    from umagram import texts
+    assert [a[0] for a in texts.ACTIVITIES] == list(c.CARE)
 
 
 def test_mood_is_clamped():

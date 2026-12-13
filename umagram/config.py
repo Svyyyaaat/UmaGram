@@ -15,9 +15,14 @@ MOOD_MIN, MOOD_MAX = 0, 100
 MOOD_WIN_RATIO = 5  # mood 100 is this many times as likely to win as mood 0
 
 # Daily activity (/care)
-CARE_GOOD = (10, 20)  # mood gain range
-CARE_BAD = (5, 15)  # mood loss range
-CARE_BAD_CHANCE = 0.15
+# Per activity: (mood gain range, mood loss range, chance of the loss).
+# Riskier activities pay a little more on average.
+CARE = {
+    "rest": ((8, 12), (3, 6), 0.05),
+    "walk": ((10, 16), (4, 8), 0.10),
+    "snack": ((14, 22), (8, 14), 0.20),
+    "training": ((22, 32), (12, 20), 0.35),
+}
 
 # Daily race
 PRIZES = (500, 300, 100)  # fans for 1st, 2nd, 3rd
