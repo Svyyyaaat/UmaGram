@@ -7,7 +7,6 @@ from aiogram import F, Router
 from aiogram.filters import Command, CommandObject
 from aiogram.types import (
     CallbackQuery,
-    ForceReply,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     Message,
@@ -56,7 +55,7 @@ async def own_horse(db: Database, chat_id: int, user: User) -> dict | None:
 
 async def ask(message: Message, db: Database, user: User, action: str, text: str) -> None:
     """Send a prompt the owner has to reply to."""
-    sent = await message.answer(text, reply_markup=ForceReply(selective=True))
+    sent = await message.answer(text)
     await db.add_prompt(message.chat.id, sent.message_id, user.id, action)
 
 
