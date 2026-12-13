@@ -10,7 +10,7 @@ A Telegram bot for group chats: everyone raises their own horse girl and the bot
 - Every day at 16:00 GMT+3 all horse girls in the chat race. The top three get 500, 300 and 100 fans. Mood 100 is twice as likely to win as mood 0.
 - After a race the top half usually gains 10 mood and the bottom half usually loses 10; 20% of the time it is the other way round. Every horse girl also loses 5 mood a day.
 - Every Monday at 12:00 GMT+3, horse girls not cared for in 7 days lose 10% of their fans (at least 100) and 20 mood.
-- `/friendly_match` posts an open challenge with an Accept button. The first other player to tap it runs a one-on-one on the training field against the challenger, and the button stops working. No fans change; the winner usually gains 5 mood and the loser usually loses 5, reversed 20% of the time. Each player's challenges can be accepted 3 times a day.
+- `/friendly_match` posts an open challenge with an Accept button. The first other player to tap it runs a one-on-one on the training field against the challenger, and the button stops working. No fans change; the winner usually gains 5 mood and the loser usually loses 5, reversed 20% of the time. There is no limit on friendly matches.
 - `/top` shows the chat's fan ranking and mood ranking.
 
 Horse girls are separate in every chat. All numbers are in `umagram/config.py`.

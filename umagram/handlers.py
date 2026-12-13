@@ -137,9 +137,6 @@ async def cmd_friendly(message: Message, db: Database) -> None:
     mine = await own_horse(db, chat_id, user)
     if not mine:
         await message.answer(t.NO_HORSE, reply_markup=kb((t.BTN_CREATE, f"new:{user.id}")))
-    elif (mine["friendly_date"] == today().isoformat()
-          and mine["friendly_count"] >= c.FRIENDLY_PER_DAY):
-        await message.answer(t.FRIENDLY_LIMIT.format(name=t.escape(mine["name"])))
     else:
         sent = await message.answer(
             t.friendly_challenge(mine, rng), reply_markup=kb((t.BTN_ACCEPT, f"fm:{user.id}"))
@@ -208,8 +205,7 @@ async def on_accept(call: CallbackQuery, m, db: Database) -> None:
         await call.answer(t.FRIENDLY_TAKEN, show_alert=True)
         return
     mine = await db.horse(chat_id, challenger_id)
-    if not mine or not await db.use_friendly(chat_id, challenger_id, today(), c.FRIENDLY_PER_DAY):
-        await message.edit_text(t.FRIENDLY_EXPIRED)
+    if not mine:
         await call.answer()
         return
     winner, loser, w_delta, l_delta = friendly_match(mine, theirs, rng)

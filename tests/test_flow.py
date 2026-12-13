@@ -245,13 +245,7 @@ async def test_friendly_match(env):
     assert alert.show_alert and "уже приняли" in alert.text
     assert [h["mood"] for h in await db.horses(-100)] == moods
 
-    # Daily allowance: challenges posted in advance expire once it is used up.
-    spare = await challenge(ALICE)
-    for _ in range(c.FRIENDLY_PER_DAY - 1):
-        await sim.tap(BOB, "fm:1", message_id=await challenge(ALICE))
-    (limit,) = await sim.say(ALICE, "/friendly_match")
-    assert "завтра" in limit.text and limit.reply_markup is None
-    moods = [h["mood"] for h in await db.horses(-100)]
-    edit, _ = await sim.tap(BOB, "fm:1", message_id=spare)
-    assert "больше не действует" in edit.text
-    assert [h["mood"] for h in await db.horses(-100)] == moods
+    # No daily limit: challenge after challenge keeps working.
+    for _ in range(10):
+        edit, _ = await sim.tap(BOB, "fm:1", message_id=await challenge(ALICE))
+        assert "Товарищеский забег" in edit.text

@@ -229,8 +229,6 @@ FRIENDLY_CHALLENGE_FOOTER = "Хозяин: {owner} · товарищеский �
 FRIENDLY_OWN = "Это твой вызов — подожди, пока на поле выйдет кто-то другой."
 FRIENDLY_NEED_HORSE = "Сначала заведи лошадку — /horse"
 FRIENDLY_TAKEN = "Этот вызов уже приняли."
-FRIENDLY_EXPIRED = "🌙 Она уже набегалась на сегодня и ушла с поля. Вызов больше не действует."
-FRIENDLY_LIMIT = "{name} уже набегалась на сегодня. Тренировочное поле ждёт вас завтра!"
 FRIENDLY_TITLE = "🤝 <b>Товарищеский забег</b>"
 # {a} — the challenger, {b} — the one who accepted
 FRIENDLY_INTRO = [
