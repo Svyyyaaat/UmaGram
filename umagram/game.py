@@ -11,8 +11,11 @@ def clamp_mood(mood: int) -> int:
 
 
 def win_weight(mood: int) -> float:
-    """Chance to win is proportional to this: 1 at mood 0, 1 + MOOD_WIN_BONUS at mood 100."""
-    return 1 + c.MOOD_WIN_BONUS * clamp_mood(mood) / c.MOOD_MAX
+    """Chance to win is proportional to this: 1 at mood 0, MOOD_WIN_RATIO at mood 100.
+
+    Every extra point of mood multiplies the weight by the same factor.
+    """
+    return c.MOOD_WIN_RATIO ** (clamp_mood(mood) / c.MOOD_MAX)
 
 
 def care_roll(rng: random.Random) -> int:

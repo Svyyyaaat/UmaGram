@@ -26,7 +26,7 @@ def test_race_places_everyone_once():
 def test_mood_helps_but_modestly():
     rng = random.Random(7)
     wins = Counter(game.run_race(horses(100, 50, 50, 50, 50), rng)[0].user_id for _ in range(20000))
-    assert 0.25 < wins[0] / 20000 < 0.295  # 27% expected vs 20% at equal mood
+    assert 0.34 < wins[0] / 20000 < 0.38  # 36% expected vs 20% at equal mood
 
 
 def test_race_mood_usually_follows_result():
@@ -63,6 +63,6 @@ def test_friendly_match_odds_and_mood():
     rng = random.Random(11)
     a, b = {"user_id": 1, "mood": 100}, {"user_id": 2, "mood": 0}
     runs = [game.friendly_match(a, b, rng) for _ in range(20000)]
-    assert 0.73 < sum(w is a for w, *_ in runs) / 20000 < 0.77  # 3:1 odds
+    assert 0.81 < sum(w is a for w, *_ in runs) / 20000 < 0.855  # 5:1 odds
     assert 0.77 < sum(wd > 0 for _, _, wd, _ in runs) / 20000 < 0.83
     assert 0.77 < sum(ld < 0 for *_, ld in runs) / 20000 < 0.83
