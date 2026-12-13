@@ -24,6 +24,10 @@ RACE_MOOD_STEP = 10
 RACE_MOOD_FLIP_CHANCE = 0.2  # winner gets sad / loser gets fired up
 DAILY_MOOD_DRIFT = 5  # mood lost by every horse each day
 
+# Friendly matches (/friendly_match): no fans, smaller mood swings
+FRIENDLY_PER_DAY = 3  # matches one player can start per day
+FRIENDLY_MOOD_STEP = 5
+
 # Weekly trim of horses whose owners stopped caring
 TRIM_INACTIVE_DAYS = 7
 TRIM_FANS_RATIO = 0.1

@@ -17,7 +17,7 @@ from aiogram.types import (
 from . import config as c
 from . import texts as t
 from .db import Database
-from .game import care_roll, clamp_mood
+from .game import care_roll, clamp_mood, friendly_match
 
 router = Router()
 GROUP = F.chat.type.in_({"group", "supergroup"})
@@ -60,6 +60,24 @@ async def ask(message: Message, db: Database, user: User, action: str, text: str
     await db.add_prompt(message.chat.id, sent.message_id, user.id, action)
 
 
+async def find_target(
+    message: Message, command: CommandObject, db: Database
+) -> tuple[bool, dict | None]:
+    """Whose horse a command points at: by @username or by reply.
+
+    Returns (someone was named, their horse if they have one).
+    """
+    chat_id = message.chat.id
+    if command.args and command.args.split()[0].startswith("@"):
+        return True, await db.horse_by_username(chat_id, command.args.split()[0][1:])
+    # In forum topics every message "replies" to the topic's service message.
+    reply = message.reply_to_message
+    replied = reply.from_user if reply and not reply.forum_topic_created else None
+    if replied and not replied.is_bot and replied.id != message.from_user.id:
+        return True, await db.horse(chat_id, replied.id)
+    return False, None
+
+
 # --- private chat ---
 
 
@@ -79,15 +97,8 @@ async def cmd_help(message: Message) -> None:
 @router.message(GROUP, Command("horse"))
 async def cmd_horse(message: Message, command: CommandObject, db: Database) -> None:
     user, chat_id = message.from_user, message.chat.id
-    target = None
-    # In forum topics every message "replies" to the topic's service message.
-    reply = message.reply_to_message
-    replied = reply.from_user if reply and not reply.forum_topic_created else None
-    if command.args and command.args.split()[0].startswith("@"):
-        target = await db.horse_by_username(chat_id, command.args.split()[0][1:])
-    elif replied and not replied.is_bot and replied.id != user.id:
-        target = await db.horse(chat_id, replied.id)
-    else:
+    named, target = await find_target(message, command, db)
+    if not named:
         horse = await own_horse(db, chat_id, user)
         if horse:
             await send_card(message, horse, own=True)
@@ -117,6 +128,32 @@ async def cmd_care(message: Message, db: Database) -> None:
 async def cmd_top(message: Message, db: Database) -> None:
     horses = await db.horses(message.chat.id)
     await message.answer(t.top(horses) if horses else t.TOP_EMPTY)
+
+
+@router.message(GROUP, Command("friendly_match", "friendly"))
+async def cmd_friendly(message: Message, command: CommandObject, db: Database) -> None:
+    user, chat_id = message.from_user, message.chat.id
+    mine = await own_horse(db, chat_id, user)
+    if not mine:
+        await message.answer(t.NO_HORSE, reply_markup=kb((t.BTN_CREATE, f"new:{user.id}")))
+        return
+    named, target = await find_target(message, command, db)
+    if not named:
+        await message.answer(t.FRIENDLY_USAGE)
+    elif not target:
+        await message.answer(t.NO_HORSE_OTHER)
+    elif target["user_id"] == user.id:
+        await message.answer(t.FRIENDLY_SELF.format(name=t.escape(mine["name"])))
+    elif not await db.use_friendly(chat_id, user.id, today(), c.FRIENDLY_PER_DAY):
+        await message.answer(t.FRIENDLY_LIMIT.format(name=t.escape(mine["name"])))
+    else:
+        winner, loser, w_delta, l_delta = friendly_match(mine, target, rng)
+        w_mood = clamp_mood(winner["mood"] + w_delta)
+        l_mood = clamp_mood(loser["mood"] + l_delta)
+        await db.set_moods(chat_id, [(winner["user_id"], w_mood), (loser["user_id"], l_mood)])
+        await message.answer(
+            t.friendly_report(mine, winner, loser, w_delta, l_delta, w_mood, l_mood, rng)
+        )
 
 
 # --- buttons ---

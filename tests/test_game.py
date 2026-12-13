@@ -57,3 +57,12 @@ def test_trim_fans():
     assert game.trim_fans(5000) == 4500
     assert game.trim_fans(300) == 200  # minimum loss of 100
     assert game.trim_fans(40) == 0
+
+
+def test_friendly_match_odds_and_mood():
+    rng = random.Random(11)
+    a, b = {"user_id": 1, "mood": 100}, {"user_id": 2, "mood": 0}
+    runs = [game.friendly_match(a, b, rng) for _ in range(20000)]
+    assert 0.64 < sum(w is a for w, *_ in runs) / 20000 < 0.69  # 2:1 odds
+    assert 0.77 < sum(wd > 0 for _, _, wd, _ in runs) / 20000 < 0.83
+    assert 0.77 < sum(ld < 0 for *_, ld in runs) / 20000 < 0.83

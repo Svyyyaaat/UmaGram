@@ -80,3 +80,13 @@ def trim_fans(fans: int) -> int:
     """Fans left after the weekly trim of a neglected horse."""
     loss = max(c.TRIM_FANS_MIN, round(fans * c.TRIM_FANS_RATIO))
     return max(0, fans - loss)
+
+
+def friendly_match(a: dict, b: dict, rng: random.Random) -> tuple[dict, dict, int, int]:
+    """One-on-one on the training field. Returns (winner, loser, winner_mood_delta, loser_mood_delta)."""
+    a_wins = rng.random() < win_weight(a["mood"]) / (win_weight(a["mood"]) + win_weight(b["mood"]))
+    winner, loser = (a, b) if a_wins else (b, a)
+    step = c.FRIENDLY_MOOD_STEP
+    w_delta = -step if rng.random() < c.RACE_MOOD_FLIP_CHANCE else step
+    l_delta = step if rng.random() < c.RACE_MOOD_FLIP_CHANCE else -step
+    return winner, loser, w_delta, l_delta

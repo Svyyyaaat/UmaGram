@@ -207,3 +207,29 @@ async def test_weekly_trim(env):
     lazy, active = await db.horse(-100, 1), await db.horse(-100, 2)
     assert (lazy["fans"], lazy["mood"]) == (2700, 40)
     assert (active["fans"], active["mood"]) == (3000, 60)
+
+
+async def test_friendly_match(env):
+    sim, db = env
+    await create(sim, ALICE, "A")
+    (usage,) = await sim.say(ALICE, "/friendly_match")
+    assert "@ник" in usage.text
+    (nobody,) = await sim.say(ALICE, "/friendly_match @bob_b")
+    assert "нет лошадки" in nobody.text
+    (selfie,) = await sim.say(ALICE, "/friendly_match @alice")
+    assert "сама с собой" in selfie.text
+
+    await create(sim, BOB, "B")
+    for _ in range(c.FRIENDLY_PER_DAY):
+        before = {h["user_id"]: h["mood"] for h in await db.horses(-100)}
+        (report,) = await sim.say(ALICE, "/friendly_match @bob_b")
+        assert "Товарищеский забег" in report.text and "{" not in report.text
+        after = {h["user_id"]: h for h in await db.horses(-100)}
+        assert all(abs(after[u]["mood"] - before[u]) == c.FRIENDLY_MOOD_STEP for u in (1, 2))
+        assert all(h["fans"] == 0 for h in after.values())
+
+    (limit,) = await sim.say(ALICE, "/friendly_match @bob_b")
+    assert "завтра" in limit.text
+    # Bob's own allowance is untouched.
+    (report,) = await sim.say(BOB, "/friendly_match @alice")
+    assert "Товарищеский забег" in report.text

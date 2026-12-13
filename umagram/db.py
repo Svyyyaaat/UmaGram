@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS horses (
     mood       INTEGER NOT NULL,
     last_care  TEXT,
     created    TEXT NOT NULL,
+    friendly_date  TEXT,
+    friendly_count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (chat_id, user_id)
 );
 CREATE TABLE IF NOT EXISTS chats (
@@ -47,6 +49,13 @@ class Database:
         conn = await aiosqlite.connect(path)
         conn.row_factory = aiosqlite.Row
         await conn.executescript(SCHEMA)
+        async with conn.execute("PRAGMA table_info(horses)") as cur:
+            columns = {row["name"] for row in await cur.fetchall()}
+        if "friendly_date" not in columns:  # databases created before friendly matches
+            await conn.execute("ALTER TABLE horses ADD COLUMN friendly_date TEXT")
+            await conn.execute(
+                "ALTER TABLE horses ADD COLUMN friendly_count INTEGER NOT NULL DEFAULT 0"
+            )
         await conn.commit()
         return cls(conn)
 
@@ -141,6 +150,27 @@ class Database:
         await self.conn.executemany(
             "UPDATE horses SET fans=?, mood=? WHERE chat_id=? AND user_id=?",
             [(fans, mood, chat_id, uid) for uid, fans, mood in rows],
+        )
+        await self.conn.commit()
+
+    async def use_friendly(self, chat_id: int, user_id: int, today: date, limit: int) -> bool:
+        """Count one started friendly match; False if today's limit is used up."""
+        day = today.isoformat()
+        cur = await self.conn.execute(
+            "UPDATE horses SET"
+            " friendly_count = CASE WHEN friendly_date IS ? THEN friendly_count + 1 ELSE 1 END,"
+            " friendly_date = ?"
+            " WHERE chat_id=? AND user_id=? AND (friendly_date IS NOT ? OR friendly_count < ?)",
+            (day, day, chat_id, user_id, day, limit),
+        )
+        await self.conn.commit()
+        return cur.rowcount > 0
+
+    async def set_moods(self, chat_id: int, rows: list[tuple[int, int]]) -> None:
+        """rows: (user_id, mood)."""
+        await self.conn.executemany(
+            "UPDATE horses SET mood=? WHERE chat_id=? AND user_id=?",
+            [(mood, chat_id, uid) for uid, mood in rows],
         )
         await self.conn.commit()
 
