@@ -130,30 +130,21 @@ async def cmd_top(message: Message, db: Database) -> None:
     await message.answer(t.top(horses) if horses else t.TOP_EMPTY)
 
 
-@router.message(GROUP, Command("friendly_match", "friendly"))
-async def cmd_friendly(message: Message, command: CommandObject, db: Database) -> None:
+@router.message(GROUP, Command("friendly_match"))
+async def cmd_friendly(message: Message, db: Database) -> None:
+    """Post an open challenge; whoever taps the button first runs against the challenger."""
     user, chat_id = message.from_user, message.chat.id
     mine = await own_horse(db, chat_id, user)
     if not mine:
         await message.answer(t.NO_HORSE, reply_markup=kb((t.BTN_CREATE, f"new:{user.id}")))
-        return
-    named, target = await find_target(message, command, db)
-    if not named:
-        await message.answer(t.FRIENDLY_USAGE)
-    elif not target:
-        await message.answer(t.NO_HORSE_OTHER)
-    elif target["user_id"] == user.id:
-        await message.answer(t.FRIENDLY_SELF.format(name=t.escape(mine["name"])))
-    elif not await db.use_friendly(chat_id, user.id, today(), c.FRIENDLY_PER_DAY):
+    elif (mine["friendly_date"] == today().isoformat()
+          and mine["friendly_count"] >= c.FRIENDLY_PER_DAY):
         await message.answer(t.FRIENDLY_LIMIT.format(name=t.escape(mine["name"])))
     else:
-        winner, loser, w_delta, l_delta = friendly_match(mine, target, rng)
-        w_mood = clamp_mood(winner["mood"] + w_delta)
-        l_mood = clamp_mood(loser["mood"] + l_delta)
-        await db.set_moods(chat_id, [(winner["user_id"], w_mood), (loser["user_id"], l_mood)])
-        await message.answer(
-            t.friendly_report(mine, winner, loser, w_delta, l_delta, w_mood, l_mood, rng)
+        sent = await message.answer(
+            t.friendly_challenge(mine, rng), reply_markup=kb((t.BTN_ACCEPT, f"fm:{user.id}"))
         )
+        await db.add_prompt(chat_id, sent.message_id, user.id, "friendly")
 
 
 # --- buttons ---
@@ -194,6 +185,40 @@ async def on_button(call: CallbackQuery, m, db: Database) -> None:
             await message.edit_text(t.CARE_DONE)
             return
         await message.edit_text(t.care_result(horse["name"], activity, delta, mood, rng))
+    await call.answer()
+
+
+@router.callback_query(F.data.regexp(r"^fm:(\d+)$").as_("m"))
+async def on_accept(call: CallbackQuery, m, db: Database) -> None:
+    challenger_id = int(m.group(1))
+    user, message = call.from_user, call.message
+    if not isinstance(message, Message):
+        await call.answer()
+        return
+    chat_id = message.chat.id
+    if user.id == challenger_id:
+        await call.answer(t.FRIENDLY_OWN, show_alert=True)
+        return
+    theirs = await own_horse(db, chat_id, user)
+    if not theirs:
+        await call.answer(t.FRIENDLY_NEED_HORSE, show_alert=True)
+        return
+    # The button works once: only the first tap gets to claim the challenge.
+    if not await db.claim_prompt(chat_id, message.message_id, "friendly"):
+        await call.answer(t.FRIENDLY_TAKEN, show_alert=True)
+        return
+    mine = await db.horse(chat_id, challenger_id)
+    if not mine or not await db.use_friendly(chat_id, challenger_id, today(), c.FRIENDLY_PER_DAY):
+        await message.edit_text(t.FRIENDLY_EXPIRED)
+        await call.answer()
+        return
+    winner, loser, w_delta, l_delta = friendly_match(mine, theirs, rng)
+    w_mood = clamp_mood(winner["mood"] + w_delta)
+    l_mood = clamp_mood(loser["mood"] + l_delta)
+    await db.set_moods(chat_id, [(winner["user_id"], w_mood), (loser["user_id"], l_mood)])
+    await message.edit_text(
+        t.friendly_report(mine, winner, loser, w_delta, l_delta, w_mood, l_mood, rng)
+    )
     await call.answer()
 
 

@@ -212,24 +212,46 @@ async def test_weekly_trim(env):
 async def test_friendly_match(env):
     sim, db = env
     await create(sim, ALICE, "A")
-    (usage,) = await sim.say(ALICE, "/friendly_match")
-    assert "@ник" in usage.text
-    (nobody,) = await sim.say(ALICE, "/friendly_match @bob_b")
-    assert "нет лошадки" in nobody.text
-    (selfie,) = await sim.say(ALICE, "/friendly_match @alice")
-    assert "сама с собой" in selfie.text
-
     await create(sim, BOB, "B")
-    for _ in range(c.FRIENDLY_PER_DAY):
-        before = {h["user_id"]: h["mood"] for h in await db.horses(-100)}
-        (report,) = await sim.say(ALICE, "/friendly_match @bob_b")
-        assert "Товарищеский забег" in report.text and "{" not in report.text
-        after = {h["user_id"]: h for h in await db.horses(-100)}
-        assert all(abs(after[u]["mood"] - before[u]) == c.FRIENDLY_MOOD_STEP for u in (1, 2))
-        assert all(h["fans"] == 0 for h in after.values())
+    carol = {"id": 3, "is_bot": False, "first_name": "Carol"}
 
-    (limit,) = await sim.say(ALICE, "/friendly_match @bob_b")
-    assert "завтра" in limit.text
-    # Bob's own allowance is untouched.
-    (report,) = await sim.say(BOB, "/friendly_match @alice")
-    assert "Товарищеский забег" in report.text
+    async def challenge(user):
+        (post,) = await sim.say(user, "/friendly_match")
+        assert post.reply_markup.inline_keyboard[0][0].callback_data == f"fm:{user['id']}"
+        return sim.session.next_id
+
+    # Naming someone no longer starts a fight: it is still just an open challenge.
+    (post,) = await sim.say(ALICE, "/friendly_match @bob_b")
+    assert post.reply_markup is not None
+    assert [h["mood"] for h in await db.horses(-100)] == [50, 50]
+
+    msg = await challenge(ALICE)
+    # The challenger and players without a horse cannot accept.
+    for user in (ALICE, carol):
+        (alert,) = await sim.tap(user, "fm:1", message_id=msg)
+        assert isinstance(alert, AnswerCallbackQuery) and alert.show_alert
+    assert [h["mood"] for h in await db.horses(-100)] == [50, 50]
+
+    # Bob accepts: the challenge message turns into the report, fans stay put.
+    edit, _ = await sim.tap(BOB, "fm:1", message_id=msg)
+    assert isinstance(edit, EditMessageText) and edit.reply_markup is None
+    assert "Товарищеский забег" in edit.text and "{" not in edit.text
+    horses = await db.horses(-100)
+    assert all(abs(h["mood"] - 50) == c.FRIENDLY_MOOD_STEP and h["fans"] == 0 for h in horses)
+
+    # The button works once.
+    moods = [h["mood"] for h in horses]
+    (alert,) = await sim.tap(BOB, "fm:1", message_id=msg)
+    assert alert.show_alert and "уже приняли" in alert.text
+    assert [h["mood"] for h in await db.horses(-100)] == moods
+
+    # Daily allowance: challenges posted in advance expire once it is used up.
+    spare = await challenge(ALICE)
+    for _ in range(c.FRIENDLY_PER_DAY - 1):
+        await sim.tap(BOB, "fm:1", message_id=await challenge(ALICE))
+    (limit,) = await sim.say(ALICE, "/friendly_match")
+    assert "завтра" in limit.text and limit.reply_markup is None
+    moods = [h["mood"] for h in await db.horses(-100)]
+    edit, _ = await sim.tap(BOB, "fm:1", message_id=spare)
+    assert "больше не действует" in edit.text
+    assert [h["mood"] for h in await db.horses(-100)] == moods

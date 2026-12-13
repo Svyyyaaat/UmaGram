@@ -36,7 +36,7 @@ async def main() -> None:
     await bot.set_my_commands([
         BotCommand(command="horse", description="Моя лошадка"),
         BotCommand(command="care", description="Провести время с лошадкой"),
-        BotCommand(command="friendly_match", description="Товарищеский забег: /friendly_match @ник"),
+        BotCommand(command="friendly_match", description="Позвать чат на товарищеский забег"),
         BotCommand(command="top", description="Рейтинг чата"),
         BotCommand(command="help", description="Правила"),
     ])

@@ -154,7 +154,7 @@ class Database:
         await self.conn.commit()
 
     async def use_friendly(self, chat_id: int, user_id: int, today: date, limit: int) -> bool:
-        """Count one started friendly match; False if today's limit is used up."""
+        """Count one friendly match against the challenger's daily allowance; False if today's limit is used up."""
         day = today.isoformat()
         cur = await self.conn.execute(
             "UPDATE horses SET"
@@ -208,6 +208,15 @@ class Database:
         await self._run(
             "DELETE FROM prompts WHERE chat_id=? AND message_id=?", chat_id, message_id
         )
+
+    async def claim_prompt(self, chat_id: int, message_id: int, action: str) -> bool:
+        """Remove a prompt; True only for the caller that actually removed it."""
+        cur = await self.conn.execute(
+            "DELETE FROM prompts WHERE chat_id=? AND message_id=? AND action=?",
+            (chat_id, message_id, action),
+        )
+        await self.conn.commit()
+        return cur.rowcount > 0
 
     # --- meta ---
 
