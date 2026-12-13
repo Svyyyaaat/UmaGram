@@ -12,6 +12,7 @@ TRIM_WEEKDAY = 0  # Monday
 START_FANS = 0
 START_MOOD = 50
 MOOD_MIN, MOOD_MAX = 0, 100
+MOOD_WIN_BONUS = 2  # mood 100 is (1 + this) times as likely to win as mood 0
 
 # Daily activity (/care)
 CARE_GOOD = (10, 20)  # mood gain range
