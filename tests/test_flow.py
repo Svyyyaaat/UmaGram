@@ -7,7 +7,9 @@ import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
 from aiogram.client.session.base import BaseSession
-from aiogram.methods import AnswerCallbackQuery, EditMessageText, GetMe, SendMessage, SendPhoto
+from aiogram.methods import (
+    AnswerCallbackQuery, DeleteMessage, EditMessageText, GetMe, SendMessage, SendPhoto,
+)
 from aiogram.types import Update
 
 from umagram import config as c
@@ -35,7 +37,7 @@ class FakeSession(BaseSession):
         if isinstance(method, GetMe):
             return method.__returning__.model_construct(id=42, is_bot=True, first_name="bot", username="uma_test_bot")
         self.calls.append(method)
-        if isinstance(method, AnswerCallbackQuery):
+        if isinstance(method, (AnswerCallbackQuery, DeleteMessage)):
             return True
         self.next_id += 1
         data = {"message_id": self.next_id, "date": 0, "chat": CHAT}
@@ -140,7 +142,9 @@ async def test_full_flow(env):
     (menu,) = await sim.say(ALICE, "/care")
     assert len(menu.reply_markup.inline_keyboard) == 4
     calls = await sim.tap(ALICE, "care:1:2")
-    assert isinstance(calls[0], EditMessageText) and "Настроение" in calls[0].text
+    # The used menu is removed and the result arrives as a new message.
+    assert isinstance(calls[0], DeleteMessage) and calls[0].message_id == 500
+    assert isinstance(calls[1], SendMessage) and "Настроение" in calls[1].text
     mood = (await db.horse(-100, 1))["mood"]
     assert mood != 50 and 36 <= mood <= 72  # the third button is the snack
     calls = await sim.tap(ALICE, "care:1:0")

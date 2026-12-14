@@ -4,6 +4,7 @@ import random
 from datetime import date, datetime
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandObject
 from aiogram.types import (
     CallbackQuery,
@@ -182,7 +183,15 @@ async def on_button(call: CallbackQuery, m, db: Database) -> None:
             await call.answer(t.CARE_DONE, show_alert=True)
             await message.edit_text(t.CARE_DONE)
             return
-        await message.edit_text(t.care_result(horse["name"], activity, delta, mood, rng))
+        # Post the result as a new message so it lands at the bottom of the chat, in order
+        # with whatever was sent since the menu appeared; the used menu goes away.
+        result = t.care_result(horse["name"], activity, delta, mood, rng)
+        try:
+            await message.delete()
+        except TelegramBadRequest:  # too old to delete: reuse it for the result instead
+            await message.edit_text(result)
+        else:
+            await message.answer(result)
     await call.answer()
 
 
