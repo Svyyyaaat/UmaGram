@@ -185,12 +185,12 @@ async def test_daily_jobs(env):
     assert sim.session.calls == []
     assert [h["mood"] for h in await db.horses(-100)] == [45, 45]
 
-    # At race time: one race, winner photo plus report, exactly once.
+    # At race time: one race, one message (report with the winner's photo), exactly once.
     await jobs.tick(sim.bot, db, day.replace(hour=16), rng)
     await jobs.tick(sim.bot, db, day.replace(hour=16, minute=1), rng)
-    photo, report = sim.session.calls
-    assert isinstance(photo, SendPhoto) and isinstance(report, SendMessage)
-    assert "Ежедневный забег" in report.text
+    (photo,) = sim.session.calls
+    assert isinstance(photo, SendPhoto) and photo.show_caption_above_media
+    assert "Ежедневный забег" in photo.caption
     by_fans = sorted(await db.horses(-100), key=lambda h: -h["fans"])
     assert [h["fans"] for h in by_fans] == [500, 0]
     assert photo.photo == by_fans[0]["photo_id"]

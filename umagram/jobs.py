@@ -1,8 +1,10 @@
 """Scheduled jobs: daily mood drift, daily race, weekly trim of neglected horses."""
 
 import asyncio
+import html
 import logging
 import random
+import re
 from datetime import date, datetime
 
 from aiogram import Bot
@@ -18,15 +20,29 @@ from .images import ImageGen
 log = logging.getLogger(__name__)
 
 
+CAPTION_LIMIT = 1024  # Telegram's limit for a photo caption, counted without markup
+
+
 async def _send(bot: Bot, db: Database, chat_id: int, text: str,
-                photo: str | BufferedInputFile | None = None, caption: str | None = None) -> None:
-    """Post to a chat; stop running jobs for chats the bot can no longer write to."""
+                photo: str | BufferedInputFile | None = None) -> None:
+    """Post to a chat, with the picture (if any) under the text in the same message.
+
+    Stops running jobs for chats the bot can no longer write to.
+    """
     try:
         if photo:
+            fits = len(html.unescape(re.sub(r"<[^>]+>", "", text))) <= CAPTION_LIMIT
             try:
-                await bot.send_photo(chat_id, photo, caption=caption)
+                if fits:
+                    await bot.send_photo(chat_id, photo, caption=text, show_caption_above_media=True)
+                    return
+                await bot.send_message(chat_id, text)
+                await bot.send_photo(chat_id, photo)
+                return
             except TelegramBadRequest:
-                log.warning("could not send winner photo to %s", chat_id)
+                log.warning("could not send the race picture to %s", chat_id)
+                if not fits:
+                    return  # the text went out already
         await bot.send_message(chat_id, text)
     except TelegramForbiddenError:
         log.info("chat %s is gone, deactivating", chat_id)
@@ -52,11 +68,7 @@ async def race_chat(bot: Bot, db: Database, chat_id: int, rng: random.Random,
         picture = await images.race(bot, finishers, rng)
         if picture:
             photo = BufferedInputFile(picture, "race.png")
-    await _send(
-        bot, db, chat_id, t.race_report(results, rng),
-        photo=photo,
-        caption=t.RACE_WINNER_CAPTION.format(name=t.escape(winner["name"])),
-    )
+    await _send(bot, db, chat_id, t.race_report(results, rng), photo=photo)
 
 
 async def trim_chat(bot: Bot, db: Database, chat_id: int, today: date) -> None:

@@ -219,7 +219,6 @@ RACE_FINISH = [
 ]
 RACE_TITLE = "🏇 <b>Ежедневный забег</b>"
 CARE_PICTURE_CAPTION = "🎨 {name}"
-RACE_WINNER_CAPTION = "🏆 Победительница дня — <b>{name}</b>!"
 RACE_MORE = "…и ещё {n}"
 MOOD_PRESSURE = "давят ожидания"
 MOOD_FIRED_UP = "жаждет реванша"
