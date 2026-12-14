@@ -1,5 +1,6 @@
 """End-to-end flow through the real dispatcher with Telegram's API faked."""
 
+import asyncio
 import random
 from datetime import datetime, timedelta
 
@@ -263,3 +264,66 @@ async def test_private_chat_offers_add_to_group(env):
     button = reply.reply_markup.inline_keyboard[0][0]
     assert button.url == "https://t.me/uma_test_bot?startgroup=true"
     assert "групповой чат" in reply.text
+
+
+class StubImages:
+    """Stands in for ImageGen: records what was asked, returns a fake picture."""
+
+    def __init__(self, users):
+        self.users = users
+        self.care_calls, self.race_calls = [], []
+
+    def enabled_for(self, username):
+        return bool(username) and username.lower() in self.users
+
+    async def care(self, bot, horse, activity, good, index):
+        self.care_calls.append((horse["name"], activity, good, index))
+        return b"PNG"
+
+    async def race(self, bot, finishers, rng):
+        self.race_calls.append([h["name"] for h in finishers])
+        return b"PNG"
+
+
+async def test_care_picture_only_for_listed_users(env):
+    sim, db = env
+    images = StubImages({"alice"})
+    sim.dp["images"] = images
+    for user, name in ((ALICE, "Комета"), (BOB, "Булочка")):
+        prompt = await create(sim, user, name)
+        await sim.say(user, photo=True, reply_to=prompt)
+
+    await sim.tap(ALICE, "care:1:3")
+    await asyncio.gather(*handlers.background)
+    assert images.care_calls and images.care_calls[0][:2] == ("Комета", "training")
+    photos = [m for m in sim.session.calls if isinstance(m, SendPhoto)]
+    assert len(photos) == 1 and photos[0].reply_parameters is not None
+
+    await sim.tap(BOB, "care:2:0")  # Bob is not on the list
+    await asyncio.gather(*handlers.background)
+    assert len(images.care_calls) == 1
+    assert not [m for m in sim.session.calls if isinstance(m, SendPhoto)]
+
+
+async def test_race_picture(env):
+    sim, db = env
+    for user, name in ((ALICE, "Комета"), (BOB, "Булочка")):
+        prompt = await create(sim, user, name)
+        await sim.say(user, photo=True, reply_to=prompt)
+    rng = random.Random(1)
+
+    # Nobody on the list: the winner's own picture, no generation.
+    images = StubImages(set())
+    sim.session.calls.clear()
+    await jobs.race_chat(sim.bot, db, CHAT["id"], rng, images)
+    assert not images.race_calls
+    (photo,) = [m for m in sim.session.calls if isinstance(m, SendPhoto)]
+    assert photo.photo == "PHOTO"
+
+    # One racer's owner is on the list: one generated picture, finishers in order.
+    images = StubImages({"bob_b"})
+    sim.session.calls.clear()
+    await jobs.race_chat(sim.bot, db, CHAT["id"], rng, images)
+    assert len(images.race_calls) == 1 and len(images.race_calls[0]) == 2
+    (photo,) = [m for m in sim.session.calls if isinstance(m, SendPhoto)]
+    assert not isinstance(photo.photo, str)

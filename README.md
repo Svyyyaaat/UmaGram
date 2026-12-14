@@ -68,6 +68,30 @@ sudo systemctl restart umagram
 
 The game's data is the single file `/opt/umagram/umagram.db`; copy it somewhere to back it up.
 
+## Generated pictures (optional)
+
+The bot can draw a picture for each care result and for the daily race, using the
+OpenAI image API and the horses' own pictures as references. It is off unless both
+of these are in `.env`:
+
+```
+OPENAI_API_KEY=sk-...
+IMAGE_USERS=first_nick,second_nick
+```
+
+`IMAGE_USERS` is the list of Telegram usernames that get pictures (with or without
+`@`, any letter case). Everyone else plays as before, with text only.
+
+- **Care:** a listed player whose horse has a picture gets a drawing of what happened,
+  posted as a reply to the result a few seconds later (816x816, low quality, about $0.035).
+- **Daily race:** if at least one racer in the chat belongs to a listed player, the bot
+  posts one picture of the race with the top finishers (up to 5 that have a picture)
+  instead of the winner's photo (1536x1024, medium quality, about $0.08). The scene is
+  picked at random from `RACE_SCENES` in `umagram/prompts.py`.
+
+If a picture fails to generate, the bot carries on without it. Model, sizes and quality
+are in `umagram/config.py`. Restart the bot after changing `.env`.
+
 ## Tests
 
 ```sh

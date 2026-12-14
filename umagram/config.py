@@ -39,6 +39,16 @@ TRIM_FANS_RATIO = 0.1
 TRIM_FANS_MIN = 100
 TRIM_MOOD = 20
 
+# Generated pictures (only with OPENAI_API_KEY set, only for players listed in IMAGE_USERS)
+IMAGE_MODEL = "gpt-image-2.6-flare"
+CARE_IMAGE_SIZE = "816x816"  # the smallest square the API accepts
+CARE_IMAGE_QUALITY = "low"
+RACE_IMAGE_SIZE = "1536x1024"
+RACE_IMAGE_QUALITY = "medium"  # "low" loses or duplicates contestants in group pictures
+RACE_IMAGE_MAX_CONTESTANTS = 5
+IMAGE_REFERENCE_MAX_SIDE = 768  # reference pictures are shrunk to this before sending
+IMAGE_TIMEOUT = 180  # seconds
+
 NAME_MAX_LEN = 30
 TOP_SIZE = 10
 RACE_RESULT_LINES = 20

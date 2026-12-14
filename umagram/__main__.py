@@ -10,6 +10,7 @@ from aiogram.types import BotCommand
 from . import jobs
 from .db import Database
 from .handlers import router
+from .images import ImageGen, parse_users
 
 
 def load_env(path: str = ".env") -> None:
@@ -30,7 +31,12 @@ async def main() -> None:
 
     db = await Database.open(os.environ.get("DB_PATH", "umagram.db"))
     bot = Bot(token, default=DefaultBotProperties(parse_mode="HTML"))
-    dp = Dispatcher(db=db)
+    images = None
+    image_users = parse_users(os.environ.get("IMAGE_USERS", ""))
+    if os.environ.get("OPENAI_API_KEY") and image_users:
+        images = ImageGen(os.environ["OPENAI_API_KEY"], image_users)
+        logging.info("pictures are on for: %s", ", ".join(sorted(image_users)))
+    dp = Dispatcher(db=db, images=images)
     dp.include_router(router)
 
     await bot.set_my_commands([
@@ -40,7 +46,7 @@ async def main() -> None:
         BotCommand(command="top", description="Рейтинг чата"),
         BotCommand(command="help", description="Правила"),
     ])
-    scheduler = asyncio.create_task(jobs.run_forever(bot, db))
+    scheduler = asyncio.create_task(jobs.run_forever(bot, db, images))
     try:
         await dp.start_polling(bot)
     finally:

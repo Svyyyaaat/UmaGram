@@ -218,6 +218,7 @@ RACE_FINISH = [
     "🏁 {w} побеждает и не может сдержать слёз радости!",
 ]
 RACE_TITLE = "🏇 <b>Ежедневный забег</b>"
+CARE_PICTURE_CAPTION = "🎨 {name}"
 RACE_WINNER_CAPTION = "🏆 Победительница дня — <b>{name}</b>!"
 RACE_MORE = "…и ещё {n}"
 MOOD_PRESSURE = "давят ожидания"
@@ -333,10 +334,16 @@ def care_menu(name: str) -> str:
     return "\n".join([CARE_MENU.format(name=escape(name)), "", *hints])
 
 
-def care_result(name: str, activity: int, delta: int, mood: int, rng: random.Random) -> str:
+def care_line(activity: int, delta: int, rng: random.Random) -> int:
+    """Pick which outcome line to show: an index into the activity's good or bad lines."""
     *_, good, bad = ACTIVITIES[activity]
-    line = rng.choice(good if delta > 0 else bad).format(name=f"<b>{escape(name)}</b>")
-    return CARE_RESULT.format(line=line, emoji=mood_emoji(mood), mood=mood, delta=delta)
+    return rng.randrange(len(good if delta > 0 else bad))
+
+
+def care_result(name: str, activity: int, line: int, delta: int, mood: int) -> str:
+    *_, good, bad = ACTIVITIES[activity]
+    text = (good if delta > 0 else bad)[line].format(name=f"<b>{escape(name)}</b>")
+    return CARE_RESULT.format(line=text, emoji=mood_emoji(mood), mood=mood, delta=delta)
 
 
 def race_report(results: list[Result], rng: random.Random) -> str:

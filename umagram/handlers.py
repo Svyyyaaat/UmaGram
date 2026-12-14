@@ -1,5 +1,7 @@
 """Chat commands and buttons."""
 
+import asyncio
+import logging
 import random
 from datetime import date, datetime
 
@@ -7,6 +9,7 @@ from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandObject
 from aiogram.types import (
+    BufferedInputFile,
     CallbackQuery,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
@@ -18,10 +21,28 @@ from . import config as c
 from . import texts as t
 from .db import Database
 from .game import care_roll, clamp_mood, friendly_match
+from .images import ImageGen
 
 router = Router()
 GROUP = F.chat.type.in_({"group", "supergroup"})
 rng = random.Random()
+log = logging.getLogger(__name__)
+background: set[asyncio.Task] = set()  # picture jobs still running
+
+
+async def send_care_picture(
+    images: ImageGen, result: Message, horse: dict, activity: str, good: bool, line: int
+) -> None:
+    """Generate the picture for a care outcome and post it under the result message."""
+    try:
+        picture = await images.care(result.bot, horse, activity, good, line)
+        if picture:
+            await result.reply_photo(
+                BufferedInputFile(picture, "care.png"),
+                caption=t.CARE_PICTURE_CAPTION.format(name=t.escape(horse["name"])),
+            )
+    except Exception:
+        log.exception("could not send a care picture")
 
 
 def today() -> date:
@@ -150,7 +171,9 @@ async def cmd_friendly(message: Message, db: Database) -> None:
 
 
 @router.callback_query(F.data.regexp(r"^(new|ename|ephoto|care):(\d+)(?::(\d+))?$").as_("m"))
-async def on_button(call: CallbackQuery, m, db: Database) -> None:
+async def on_button(
+    call: CallbackQuery, m, db: Database, images: ImageGen | None = None
+) -> None:
     action, owner_id, arg = m.group(1), int(m.group(2)), m.group(3)
     user, message = call.from_user, call.message
     if not isinstance(message, Message):  # the message is too old for Telegram to hand over
@@ -185,13 +208,21 @@ async def on_button(call: CallbackQuery, m, db: Database) -> None:
             return
         # Post the result as a new message so it lands at the bottom of the chat, in order
         # with whatever was sent since the menu appeared; the used menu goes away.
-        result = t.care_result(horse["name"], activity, delta, mood, rng)
+        line = t.care_line(activity, delta, rng)
+        result = t.care_result(horse["name"], activity, line, delta, mood)
         try:
             await message.delete()
         except TelegramBadRequest:  # too old to delete: reuse it for the result instead
             await message.edit_text(result)
+            sent = message
         else:
-            await message.answer(result)
+            sent = await message.answer(result)
+        if images and images.enabled_for(user.username) and horse["photo_id"]:
+            task = asyncio.create_task(send_care_picture(
+                images, sent, horse, t.ACTIVITIES[activity][0], delta > 0, line
+            ))
+            background.add(task)
+            task.add_done_callback(background.discard)
     await call.answer()
 
 
