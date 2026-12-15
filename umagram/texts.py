@@ -218,7 +218,6 @@ RACE_FINISH = [
     "🏁 {w} побеждает и не может сдержать слёз радости!",
 ]
 RACE_TITLE = "🏇 <b>Ежедневный забег</b>"
-CARE_PICTURE_CAPTION = "🎨 {name}"
 RACE_MORE = "…и ещё {n}"
 MOOD_PRESSURE = "давят ожидания"
 MOOD_FIRED_UP = "жаждет реванша"

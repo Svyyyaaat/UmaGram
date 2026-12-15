@@ -83,7 +83,7 @@ IMAGE_USERS=first_nick,second_nick
 `@`, any letter case). Everyone else plays as before, with text only.
 
 - **Care:** a listed player whose horse has a picture gets a drawing of what happened,
-  posted as a reply to the result a few seconds later (816x816, low quality, about $0.035).
+  which replaces the text result a few seconds later (one message: picture with the text under it) (816x816, low quality, about $0.035).
 - **Daily race:** if at least one racer in the chat belongs to a listed player, the bot
   posts one picture of the race with the top finishers (up to 5 that have a picture)
   instead of the winner's photo (1536x1024, medium quality, about $0.08). The scene is

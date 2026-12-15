@@ -297,7 +297,8 @@ async def test_care_picture_only_for_listed_users(env):
     await asyncio.gather(*handlers.background)
     assert images.care_calls and images.care_calls[0][:2] == ("Комета", "training")
     photos = [m for m in sim.session.calls if isinstance(m, SendPhoto)]
-    assert len(photos) == 1 and photos[0].reply_parameters is not None
+    assert len(photos) == 1 and "Комета" in photos[0].caption
+    assert isinstance(sim.session.calls[-1], DeleteMessage)  # the text-only result is removed
 
     await sim.tap(BOB, "care:2:0")  # Bob is not on the list
     await asyncio.gather(*handlers.background)

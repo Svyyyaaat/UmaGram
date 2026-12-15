@@ -31,16 +31,18 @@ background: set[asyncio.Task] = set()  # picture jobs still running
 
 
 async def send_care_picture(
-    images: ImageGen, result: Message, horse: dict, activity: str, good: bool, line: int
+    images: ImageGen, result: Message, text: str, horse: dict, activity: str, good: bool, line: int
 ) -> None:
-    """Generate the picture for a care outcome and post it under the result message."""
+    """Generate the picture for a care outcome, then swap the text result for picture + text."""
     try:
         picture = await images.care(result.bot, horse, activity, good, line)
-        if picture:
-            await result.reply_photo(
-                BufferedInputFile(picture, "care.png"),
-                caption=t.CARE_PICTURE_CAPTION.format(name=t.escape(horse["name"])),
-            )
+        if not picture:
+            return
+        await result.answer_photo(BufferedInputFile(picture, "care.png"), caption=text)
+        try:
+            await result.delete()
+        except TelegramBadRequest:
+            pass
     except Exception:
         log.exception("could not send a care picture")
 
@@ -219,7 +221,7 @@ async def on_button(
             sent = await message.answer(result)
         if images and images.enabled_for(user.username) and horse["photo_id"]:
             task = asyncio.create_task(send_care_picture(
-                images, sent, horse, t.ACTIVITIES[activity][0], delta > 0, line
+                images, sent, result, horse, t.ACTIVITIES[activity][0], delta > 0, line
             ))
             background.add(task)
             task.add_done_callback(background.discard)
