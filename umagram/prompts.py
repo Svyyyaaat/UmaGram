@@ -4,16 +4,39 @@ import random
 
 CARE_HEAD = (
     "The attached picture is the reference for a character. The character is whatever the "
-    "picture shows. Keep the character clearly recognisable from the picture and keep the "
-    "picture's art style. Leave out anything the character is holding or carrying in the "
-    "picture, and any text."
+    "picture shows. Take only the character from the picture: keep the character clearly "
+    "recognisable and keep the picture's art style, but do not reuse the picture's background, "
+    "location, pose or expression. Leave out anything the character is holding or carrying in "
+    "the picture, and any text."
+)
+CARE_SETTING = (
+    "Draw a completely new place around the character, as the scene describes; if the scene "
+    "names no place, choose one that fits it. Nothing of the reference picture's surroundings "
+    "appears in the image. The character's pose and expression follow the scene."
 )
 RACE_HEAD = (
     "The {n} attached pictures are references for {n} different contestants in a race, one "
-    "contestant per picture. A contestant is whatever its picture shows. Keep each contestant "
+    "contestant per picture. A contestant is whatever its picture shows. Take only the "
+    "contestant itself from each picture, not its background or pose. Keep each contestant "
     "clearly recognisable from its picture. Leave out anything a contestant is holding or "
     "carrying in its picture, and any text. Every contestant appears in the image exactly once."
 )
+# What makes it a picture of a race rather than figures placed on a landscape.
+RACE_COMPOSITION = (
+    "The contestants are the subject of the image: they are large, fill most of the frame and "
+    "are close together, with only small gaps between them. Each one is caught in mid-motion at "
+    "full effort, with a strained, determined or gleeful expression. They and "
+    "the setting share the same light, shadows, dust and weather, so the image reads as one "
+    "moment and not as a collage. The setting stays behind them as a backdrop."
+)
+# Picked at random, independently of the scene.
+RACE_CAMERAS = [
+    "Low camera close in front of the contestants as they charge towards the viewer.",
+    "Close side view at ground level, moving with the contestants, the background streaked with motion blur.",
+    "Three-quarter view from just ahead of the leader, looking back along the pack.",
+    "Close on the leader, with the others right behind and clearly in frame.",
+    "Low three-quarter view from the side, the contestants towering over the camera.",
+]
 TAIL = "No text, logos or watermarks in the image."
 
 # One scene per care outcome line, in the same order as texts.ACTIVITIES:
@@ -113,74 +136,74 @@ CARE_SCENES: dict[str, tuple[list[str], list[str]]] = {
     ),
 }
 
-# Daily race variations: (what is happening, the look of the picture).
+# Daily race variations: (what is happening, light and surroundings).
 # The finishing order is inserted between the two.
 RACE_SCENES: list[tuple[str, str]] = [
     ("the contestants are racing each other flat out down the final stretch of a turf racecourse towards the finish line, turf flying up behind them.",
-     "Bright sunny afternoon, a packed, cheering grandstand. Side view at track level, showing the gaps between the contestants."),
+     "Bright sunny afternoon, a packed, cheering grandstand."),
     ("the contestants are taking the last bend of a dirt racecourse, racing each other flat out and kicking up dust.",
-     "Golden evening light, long shadows, the grandstand glowing in the sunset. Viewed from a low angle in front of the contestants."),
+     "Golden evening light, long shadows, the grandstand glowing in the sunset."),
     ("the contestants are crossing the finish line of a turf racecourse; the leader breaks the finish tape while the others strain to catch up.",
-     "Bright afternoon, a cheering grandstand, confetti in the air. Close on the leader, with the others visible behind."),
+     "Bright afternoon, a cheering grandstand, confetti in the air."),
     ("the race on a turf racecourse has just ended: the winner celebrates just past the finish line while the others arrive behind.",
-     "Night race under floodlights, a starry sky, glowing stadium lights and a cheering crowd. Viewed from the side at track level."),
+     "Night race under floodlights, a starry sky, glowing stadium lights and a cheering crowd."),
     ("the contestants are racing each other flat out down the final stretch of a turf racecourse towards the finish line, mud splashing up behind them.",
-     "Heavy rain, a muddy track, floodlights on, spectators under umbrellas in the grandstand. Side view at track level."),
+     "Heavy rain, a muddy track, floodlights on, spectators under umbrellas in the grandstand."),
     ("the contestants are bursting out of the starting gates of a racecourse at the very start of a race.",
-     "Early morning mist over the track, soft light. Viewed from the front."),
+     "Early morning mist over the track, soft light."),
     ("the contestants are racing each other across a snow-covered racecourse, snow spraying up behind them.",
-     "Falling snow, pale winter light, breath steaming, spectators in scarves. Side view."),
+     "Falling snow, pale winter light, breath steaming, spectators in scarves."),
     ("the contestants are racing each other along a beach at the water's edge, spray and wet sand flying.",
-     "Sunrise over the sea, long reflections on the wet sand. Viewed from a low angle in front."),
+     "Sunrise over the sea, long reflections on the wet sand."),
     ("the contestants are racing each other along a forest trail, fallen leaves whirling up behind them.",
-     "Autumn forest, shafts of light between the trees. Viewed from the front."),
+     "Autumn forest, shafts of light between the trees."),
     ("the contestants are racing each other down a city street closed off for the race, crowds cheering behind barriers.",
-     "Night, neon signs and wet asphalt reflecting the lights. Side view."),
+     "Night, neon signs and wet asphalt reflecting the lights."),
     ("the contestants are racing each other up a winding mountain road with hairpin bends.",
-     "Clear alpine morning, peaks and valleys all around. Viewed from above."),
+     "Clear alpine morning, peaks and valleys all around."),
     ("the contestants are racing each other down an avenue lined with cherry trees in full bloom, petals swirling around them.",
-     "Soft spring light. Viewed from a low angle in front."),
+     "Soft spring light."),
     ("the contestants are racing each other across desert dunes, sand flying up behind them.",
-     "Blazing noon sun, heat haze, a finish arch on the horizon. Wide shot."),
+     "Blazing noon sun, heat haze, a finish arch on the horizon."),
     ("the contestants are racing each other down a country dirt road between fields of sunflowers.",
-     "High summer, blue sky, a few villagers cheering by a fence. Side view."),
+     "High summer, blue sky, a few villagers cheering by a fence."),
     ("the contestants are racing each other down the home straight of an athletics stadium track.",
-     "Night, stadium floodlights, camera flashes sparkling in the stands. Viewed from the front."),
+     "Night, stadium floodlights, camera flashes sparkling in the stands."),
     ("the contestants are racing each other across a frozen lake, slipping and sliding on the ice.",
-     "Polar night with an aurora overhead, the ice glowing green and blue. Wide side view."),
+     "Polar night with an aurora overhead, the ice glowing green and blue."),
     # --- the weird ones ---
     ("the contestants are racing each other across the surface of the Moon in low gravity, bounding in huge leaps and kicking up moon dust, towards a chequered finish arch.",
-     "Black sky, the Earth hanging above the horizon, sharp shadows. Wide shot."),
+     "Black sky, the Earth hanging above the horizon, sharp shadows."),
     ("the contestants are racing each other along the sea floor, trailing bubbles, towards a finish gate made of coral.",
-     "Underwater light rays from above, schools of fish watching like spectators. Side view."),
+     "Underwater light rays from above, schools of fish watching like spectators."),
     ("the contestants, shrunk to the size of mice, are racing each other across a kitchen table between giant cups, plates and a towering teapot, crumbs flying.",
-     "Warm morning light from a kitchen window. Low angle at table level."),
+     "Warm morning light from a kitchen window."),
     ("the contestants are racing each other down a long office corridor on rolling office chairs, papers flying everywhere.",
-     "Fluorescent office light, startled office workers cheering from their desks. Viewed from the front."),
+     "Fluorescent office light, startled office workers cheering from their desks."),
     ("the contestants are racing each other through a supermarket aisle in shopping trolleys, tins and boxes tumbling off the shelves.",
-     "Bright shop lighting, astonished shoppers. Viewed from a low angle in front."),
+     "Bright shop lighting, astonished shoppers."),
     ("the contestants are racing each other across the tops of the clouds towards a finish line under a rainbow.",
-     "Sunset above the clouds, pink and gold light. Wide shot."),
+     "Sunset above the clouds, pink and gold light."),
     ("the contestants are racing each other through a medieval market square, scattering chickens and apples.",
-     "Banners and timber-framed houses, knights and townsfolk cheering. Side view."),
+     "Banners and timber-framed houses, knights and townsfolk cheering."),
     ("the contestants, shrunk tiny, are racing each other around the top of a giant birthday cake, ploughing through whipped cream between lit candles.",
-     "Warm candlelight, a party table blurred in the background. Close view."),
+     "Warm candlelight, a party table blurred in the background."),
     ("the contestants are racing each other down a gigantic water slide in a water park, sending up huge splashes.",
-     "Hot summer day, blue sky, onlookers cheering from the pool below. Viewed from the front."),
+     "Hot summer day, blue sky, onlookers cheering from the pool below."),
     ("the contestants are racing each other across the rooftops of an old town, leaping over the gaps between houses.",
-     "Dusk, chimneys and tiled roofs, lit windows below. Wide side view."),
+     "Dusk, chimneys and tiled roofs, lit windows below."),
     ("the contestants are racing each other through a prehistoric jungle with a huge tyrannosaurus chasing right behind the pack.",
-     "Giant ferns, a smoking volcano in the distance. Viewed from the front."),
+     "Giant ferns, a smoking volcano in the distance."),
     ("the contestants, shrunk tiny, are racing each other along a sushi restaurant conveyor belt, dodging plates of sushi.",
-     "Cosy restaurant light, giant diners watching in surprise. Side view at belt level."),
+     "Cosy restaurant light, giant diners watching in surprise."),
     ("the contestants are racing each other through the corridor of a space station in zero gravity, floating and pushing off the walls.",
-     "Blinking control panels, a window with a planet outside. Viewed from the front."),
+     "Blinking control panels, a window with a planet outside."),
     ("the contestants are racing each other up a long shopping-mall escalator that is moving the wrong way.",
-     "Bright mall lighting, shoppers staring from the neighbouring escalator. Viewed from the top of the escalator looking down."),
+     "Bright mall lighting, shoppers staring from the neighbouring escalator."),
     ("the contestants are racing each other down the corridor of a haunted mansion.",
-     "Midnight, candlelight and moonbeams, friendly ghosts cheering from the portraits and doorways. Viewed from the front."),
+     "Midnight, candlelight and moonbeams, friendly ghosts cheering from the portraits and doorways."),
     ("the contestants are racing each other along a racetrack inside a retro video game.",
-     "The whole image is drawn as 16-bit pixel art, with a pixel crowd in the stands. Side view."),
+     "The whole image is drawn as 16-bit pixel art, with a pixel crowd in the stands."),
 ]
 
 _PLACES = ["is in the lead", "is second", "is third", "is fourth", "is fifth", "is sixth"]
@@ -188,7 +211,7 @@ _PLACES = ["is in the lead", "is second", "is third", "is fourth", "is fifth", "
 
 def care_prompt(activity: str, good: bool, index: int) -> str:
     scenes = CARE_SCENES[activity][0 if good else 1]
-    return f"{CARE_HEAD}\n\nScene: {scenes[index % len(scenes)]}\n\n{TAIL}"
+    return f"{CARE_HEAD}\n\nScene: {scenes[index % len(scenes)]} {CARE_SETTING}\n\n{TAIL}"
 
 
 def finishing_order(shown: int, total: int) -> str:
@@ -205,5 +228,6 @@ def race_prompt(shown: int, total: int, rng: random.Random) -> str:
     scene, look = rng.choice(RACE_SCENES)
     return (
         f"{RACE_HEAD.format(n=shown)}\n\n"
-        f"Scene: {scene} {finishing_order(shown, total)} {look}\n\n{TAIL}"
+        f"Scene: {scene} {finishing_order(shown, total)} {look}\n\n"
+        f"{RACE_COMPOSITION} {rng.choice(RACE_CAMERAS)}\n\n{TAIL}"
     )
